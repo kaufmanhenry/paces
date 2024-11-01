@@ -1,101 +1,149 @@
-import Image from "next/image";
+"use client";
+
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
+
+// Utility functions for time conversion
+const timeUtils = {
+  /**
+   * Converts MM:SS or HH:MM:SS format to seconds
+   * @param timeStr - Time string in MM:SS or HH:MM:SS format
+   * @returns Total seconds
+   */
+  toSeconds: (timeStr: string): number => {
+    const parts = timeStr.split(":").map(Number);
+    if (parts.length === 2) {
+      const [minutes, seconds] = parts;
+      return minutes * 60 + seconds;
+    }
+    const [hours, minutes, seconds] = parts;
+    return hours * 3600 + minutes * 60 + seconds;
+  },
+
+  /**
+   * Formats seconds to MM:SS
+   * @param totalSeconds - Number of seconds to format
+   * @returns Formatted string in MM:SS format
+   */
+  toPaceString: (totalSeconds: number): string => {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = Math.round(totalSeconds % 60);
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+      2,
+      "0"
+    )}`;
+  },
+
+  /**
+   * Formats seconds to HH:MM:SS
+   * @param totalSeconds - Number of seconds to format
+   * @returns Formatted string in HH:MM:SS format
+   */
+  toTimeString: (totalSeconds: number): string => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = Math.round(totalSeconds % 60);
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+      2,
+      "0"
+    )}:${String(seconds).padStart(2, "0")}`;
+  },
+};
+
+// Calculator functions for pace/time/distance conversions
+const paceCalculator = {
+  /**
+   * Calculates pace from time and distance
+   * @returns Pace in seconds per unit
+   */
+  calculatePace: (timeSeconds: number, distance: number): number => {
+    return Math.round(timeSeconds / distance);
+  },
+
+  /**
+   * Calculates total time from pace and distance
+   * @returns Total time in seconds
+   */
+  calculateTime: (paceSeconds: number, distance: number): number => {
+    return Math.round(paceSeconds * distance);
+  },
+};
+
+const Converter = () => {
+  // Initial values: 3 miles at 7:00 pace = 21:00 total time
+  const [time, setTime] = useState("00:21:00");
+  const [distance, setDistance] = useState(3.0);
+  const [pace, setPace] = useState("07:00");
+
+  // Input change handlers
+  const handleInputChange = {
+    time: (e: React.ChangeEvent<HTMLInputElement>) => setTime(e.target.value),
+    distance: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setDistance(parseFloat(e.target.value) || 0),
+    pace: (e: React.ChangeEvent<HTMLInputElement>) => setPace(e.target.value),
+  };
+
+  // Blur handlers for calculations
+  const handleBlur = {
+    timeOrDistance: () => {
+      const timeSeconds = timeUtils.toSeconds(time);
+      const paceSeconds = paceCalculator.calculatePace(timeSeconds, distance);
+      setPace(timeUtils.toPaceString(paceSeconds));
+    },
+    pace: () => {
+      const paceSeconds = timeUtils.toSeconds(pace);
+      const totalSeconds = paceCalculator.calculateTime(paceSeconds, distance);
+      setTime(timeUtils.toTimeString(totalSeconds));
+    },
+  };
+
+  // Input field configurations
+  const inputFields = [
+    {
+      label: "Time (HH:MM:SS)",
+      value: time,
+      onChange: handleInputChange.time,
+      onBlur: handleBlur.timeOrDistance,
+      type: "text",
+      placeholder: "HH:MM:SS",
+    },
+    {
+      label: "Distance (miles/km)",
+      value: distance,
+      onChange: handleInputChange.distance,
+      onBlur: handleBlur.timeOrDistance,
+      type: "number",
+      step: "0.01",
+      placeholder: "Distance",
+    },
+    {
+      label: "Pace (MM:SS)",
+      value: pace,
+      onChange: handleInputChange.pace,
+      onBlur: handleBlur.pace,
+      type: "text",
+      placeholder: "MM:SS",
+    },
+  ];
+
+  return (
+    <div>
+      {inputFields.map((field, index) => (
+        <div key={index} className="mb-4">
+          <label className="text-sm font-medium text-muted-foreground mb-1 block">
+            {field.label}
+          </label>
+          <Input {...field} />
+        </div>
+      ))}
+    </div>
+  );
+};
 
 export default function Home() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+    <div className="container flex flex-col items-center justify-center h-screen mx-auto">
+      <Converter />
     </div>
   );
 }
