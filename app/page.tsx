@@ -69,11 +69,33 @@ const paceCalculator = {
   },
 };
 
+// Add conversion utilities
+const conversionUtils = {
+  /**
+   * Converts mile pace (seconds) to kilometer pace (seconds)
+   * @param milePaceSeconds - Pace in seconds per mile
+   * @returns Pace in seconds per kilometer
+   */
+  mileToKmPace: (milePaceSeconds: number): number => {
+    return Math.round(milePaceSeconds / 1.60934);
+  },
+
+  /**
+   * Converts kilometer pace (seconds) to mile pace (seconds)
+   * @param kmPaceSeconds - Pace in seconds per kilometer
+   * @returns Pace in seconds per mile
+   */
+  kmToMilePace: (kmPaceSeconds: number): number => {
+    return Math.round(kmPaceSeconds * 1.60934);
+  }
+};
+
 const Converter = () => {
   // Initial values: 3 miles at 7:00 pace = 21:00 total time
   const [time, setTime] = useState("00:21:00");
   const [distance, setDistance] = useState(3.0);
   const [pace, setPace] = useState("07:00");
+  const [kmPace, setKmPace] = useState("04:21"); // Initial km pace equivalent to 7:00/mi
 
   // Input change handlers
   const handleInputChange = {
@@ -81,6 +103,7 @@ const Converter = () => {
     distance: (e: React.ChangeEvent<HTMLInputElement>) =>
       setDistance(parseFloat(e.target.value) || 0),
     pace: (e: React.ChangeEvent<HTMLInputElement>) => setPace(e.target.value),
+    kmPace: (e: React.ChangeEvent<HTMLInputElement>) => setKmPace(e.target.value),
   };
 
   // Blur handlers for calculations
@@ -89,10 +112,19 @@ const Converter = () => {
       const timeSeconds = timeUtils.toSeconds(time);
       const paceSeconds = paceCalculator.calculatePace(timeSeconds, distance);
       setPace(timeUtils.toPaceString(paceSeconds));
+      setKmPace(timeUtils.toPaceString(conversionUtils.mileToKmPace(paceSeconds)));
     },
     pace: () => {
       const paceSeconds = timeUtils.toSeconds(pace);
+      setKmPace(timeUtils.toPaceString(conversionUtils.mileToKmPace(paceSeconds)));
       const totalSeconds = paceCalculator.calculateTime(paceSeconds, distance);
+      setTime(timeUtils.toTimeString(totalSeconds));
+    },
+    kmPace: () => {
+      const kmPaceSeconds = timeUtils.toSeconds(kmPace);
+      const milePaceSeconds = conversionUtils.kmToMilePace(kmPaceSeconds);
+      setPace(timeUtils.toPaceString(milePaceSeconds));
+      const totalSeconds = paceCalculator.calculateTime(milePaceSeconds, distance);
       setTime(timeUtils.toTimeString(totalSeconds));
     },
   };
@@ -117,10 +149,18 @@ const Converter = () => {
       placeholder: "Distance",
     },
     {
-      label: "Pace (MM:SS)",
+      label: "Pace (MM:SS per mile)",
       value: pace,
       onChange: handleInputChange.pace,
       onBlur: handleBlur.pace,
+      type: "text",
+      placeholder: "MM:SS",
+    },
+    {
+      label: "Pace (MM:SS per km)",
+      value: kmPace,
+      onChange: handleInputChange.kmPace,
+      onBlur: handleBlur.kmPace,
       type: "text",
       placeholder: "MM:SS",
     },
