@@ -18,14 +18,20 @@ const timeUtils = {
   toPaceString: (totalSeconds: number): string => {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = Math.round(totalSeconds % 60);
-    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+      2,
+      "0"
+    )}`;
   },
 
   toTimeString: (totalSeconds: number): string => {
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = Math.round(totalSeconds % 60);
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+      2,
+      "0"
+    )}:${String(seconds).padStart(2, "0")}`;
   },
 };
 
@@ -44,12 +50,16 @@ const Converter = () => {
 
   // Synchronize kilometers when miles change
   useEffect(() => {
-    setDistanceKm(conversionUtils.mileToKm(distanceMiles));
+    setDistanceKm(
+      parseFloat(conversionUtils.mileToKm(distanceMiles).toFixed(3))
+    );
   }, [distanceMiles]);
 
   // Synchronize miles when kilometers change
   useEffect(() => {
-    setDistanceMiles(conversionUtils.kmToMile(distanceKm));
+    setDistanceMiles(
+      parseFloat(conversionUtils.kmToMile(distanceKm).toFixed(3))
+    );
   }, [distanceKm]);
 
   const handleInputChange = {
@@ -59,7 +69,8 @@ const Converter = () => {
     distanceKm: (e: React.ChangeEvent<HTMLInputElement>) =>
       setDistanceKm(parseFloat(e.target.value) || 0),
     pace: (e: React.ChangeEvent<HTMLInputElement>) => setPace(e.target.value),
-    kmPace: (e: React.ChangeEvent<HTMLInputElement>) => setKmPace(e.target.value),
+    kmPace: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setKmPace(e.target.value),
   };
 
   const handleBlur = {
@@ -85,21 +96,58 @@ const Converter = () => {
   };
 
   const inputFields = [
-    { label: "Time (HH:MM:SS)", value: time, onChange: handleInputChange.time, onBlur: handleBlur.timeOrDistance, type: "text", placeholder: "HH:MM:SS" },
-    { label: "Distance (miles)", value: distanceMiles, onChange: handleInputChange.distanceMiles, onBlur: handleBlur.timeOrDistance, type: "number", step: "0.01", placeholder: "Distance in miles" },
-    { label: "Distance (km)", value: distanceKm, onChange: handleInputChange.distanceKm, onBlur: handleBlur.timeOrDistance, type: "number", step: "0.01", placeholder: "Distance in kilometers" },
-    { label: "Pace (MM:SS per mile)", value: pace, onChange: handleInputChange.pace, onBlur: handleBlur.pace, type: "text", placeholder: "MM:SS" },
-    { label: "Pace (MM:SS per km)", value: kmPace, onChange: handleInputChange.kmPace, onBlur: handleBlur.kmPace, type: "text", placeholder: "MM:SS" },
+    {
+      label: "Time (HH:MM:SS)",
+      value: time,
+      onChange: handleInputChange.time,
+      onBlur: handleBlur.timeOrDistance,
+      type: "text",
+      placeholder: "HH:MM:SS",
+    },
+    {
+      label: "Distance (miles)",
+      value: distanceMiles,
+      onChange: handleInputChange.distanceMiles,
+      onBlur: handleBlur.timeOrDistance,
+      type: "number",
+      step: "0.01",
+      placeholder: "Distance in miles",
+    },
+    {
+      label: "Distance (km)",
+      value: distanceKm,
+      onChange: handleInputChange.distanceKm,
+      onBlur: handleBlur.timeOrDistance,
+      type: "number",
+      step: "0.01",
+      placeholder: "Distance in kilometers",
+    },
+    {
+      label: "Pace (MM:SS per mile)",
+      value: pace,
+      onChange: handleInputChange.pace,
+      onBlur: handleBlur.pace,
+      type: "text",
+      placeholder: "MM:SS",
+    },
+    {
+      label: "Pace (MM:SS per km)",
+      value: kmPace,
+      onChange: handleInputChange.kmPace,
+      onBlur: handleBlur.kmPace,
+      type: "text",
+      placeholder: "MM:SS",
+    },
   ];
 
   return (
-    <div>
+    <div className="w-full px-4">
       {inputFields.map((field, index) => (
-        <div key={index} className="mb-4">
+        <div key={index} className="mb-4 w-full">
           <label className="text-sm font-medium text-muted-foreground mb-1 block">
             {field.label}
           </label>
-          <Input {...field} />
+          <Input {...field} className="w-full h-16 text-2xl" />
         </div>
       ))}
     </div>
