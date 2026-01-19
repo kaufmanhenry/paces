@@ -1,163 +1,328 @@
 "use client";
 
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Input } from "@/components/ui/input";
-import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Sun, Moon, RotateCcw } from "lucide-react";
 
-// Utility functions for time conversion
-const timeUtils = {
-  toSeconds: (timeStr: string): number => {
-    const parts = timeStr.split(":").map(Number);
-    if (parts.length === 2) {
-      const [minutes, seconds] = parts;
-      return minutes * 60 + seconds;
-    }
-    const [hours, minutes, seconds] = parts;
-    return hours * 3600 + minutes * 60 + seconds;
-  },
+import * as timeUtils from "@/lib/timeUtils";
+import * as conversionUtils from "@/lib/conversionUtils";
+import { useDebounce, useDarkMode, useLocalStorage } from "@/lib/hooks";
+import type { CalculatorState } from "@/lib/types";
 
-  toPaceString: (totalSeconds: number): string => {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = Math.round(totalSeconds % 60);
-    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
-      2,
-      "0"
-    )}`;
-  },
+const DEBOUNCE_DELAY = 300;
 
-  toTimeString: (totalSeconds: number): string => {
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = Math.round(totalSeconds % 60);
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
-      2,
-      "0"
-    )}:${String(seconds).padStart(2, "0")}`;
-  },
-};
-
-// Conversion utilities
-const conversionUtils = {
-  mileToKm: (miles: number): number => miles * 1.60934,
-  kmToMile: (kilometers: number): number => kilometers / 1.60934,
-};
-
-const Converter = () => {
-  const [time, setTime] = useState("00:21:00");
-  const [distanceMiles, setDistanceMiles] = useState(3.0);
-  const [distanceKm, setDistanceKm] = useState(conversionUtils.mileToKm(3.0));
-  const [pace, setPace] = useState("07:00");
-  const [kmPace, setKmPace] = useState("04:21");
-
-  // Synchronize kilometers when miles change
-  useEffect(() => {
-    setDistanceKm(
-      parseFloat(conversionUtils.mileToKm(distanceMiles).toFixed(3))
-    );
-  }, [distanceMiles]);
-
-  // Synchronize miles when kilometers change
-  useEffect(() => {
-    setDistanceMiles(
-      parseFloat(conversionUtils.kmToMile(distanceKm).toFixed(3))
-    );
-  }, [distanceKm]);
-
-  const handleInputChange = {
-    time: (e: React.ChangeEvent<HTMLInputElement>) => setTime(e.target.value),
-    distanceMiles: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setDistanceMiles(parseFloat(e.target.value) || 0),
-    distanceKm: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setDistanceKm(parseFloat(e.target.value) || 0),
-    pace: (e: React.ChangeEvent<HTMLInputElement>) => setPace(e.target.value),
-    kmPace: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setKmPace(e.target.value),
-  };
-
-  const handleBlur = {
-    timeOrDistance: () => {
-      const timeSeconds = timeUtils.toSeconds(time);
-      const paceSeconds = Math.round(timeSeconds / distanceMiles);
-      setPace(timeUtils.toPaceString(paceSeconds));
-      setKmPace(timeUtils.toPaceString(Math.round(paceSeconds / 1.60934)));
-    },
-    pace: () => {
-      const paceSeconds = timeUtils.toSeconds(pace);
-      setKmPace(timeUtils.toPaceString(Math.round(paceSeconds / 1.60934)));
-      const totalSeconds = Math.round(paceSeconds * distanceMiles);
-      setTime(timeUtils.toTimeString(totalSeconds));
-    },
-    kmPace: () => {
-      const kmPaceSeconds = timeUtils.toSeconds(kmPace);
-      const milePaceSeconds = Math.round(kmPaceSeconds * 1.60934);
-      setPace(timeUtils.toPaceString(milePaceSeconds));
-      const totalSeconds = Math.round(milePaceSeconds * distanceMiles);
-      setTime(timeUtils.toTimeString(totalSeconds));
-    },
-  };
-
-  const inputFields = [
-    {
-      label: "Time (HH:MM:SS)",
-      value: time,
-      onChange: handleInputChange.time,
-      onBlur: handleBlur.timeOrDistance,
-      type: "text",
-      placeholder: "HH:MM:SS",
-    },
-    {
-      label: "Distance (miles)",
-      value: distanceMiles,
-      onChange: handleInputChange.distanceMiles,
-      onBlur: handleBlur.timeOrDistance,
-      type: "number",
-      step: "0.01",
-      placeholder: "Distance in miles",
-    },
-    {
-      label: "Distance (km)",
-      value: distanceKm,
-      onChange: handleInputChange.distanceKm,
-      onBlur: handleBlur.timeOrDistance,
-      type: "number",
-      step: "0.01",
-      placeholder: "Distance in kilometers",
-    },
-    {
-      label: "Pace (MM:SS per mile)",
-      value: pace,
-      onChange: handleInputChange.pace,
-      onBlur: handleBlur.pace,
-      type: "text",
-      placeholder: "MM:SS",
-    },
-    {
-      label: "Pace (MM:SS per km)",
-      value: kmPace,
-      onChange: handleInputChange.kmPace,
-      onBlur: handleBlur.kmPace,
-      type: "text",
-      placeholder: "MM:SS",
-    },
-  ];
-
-  return (
-    <div className="w-full px-4">
-      {inputFields.map((field, index) => (
-        <div key={index} className="mb-4 w-full">
-          <label className="text-sm font-medium text-muted-foreground mb-1 block">
-            {field.label}
-          </label>
-          <Input {...field} className="w-full h-16 text-2xl" />
-        </div>
-      ))}
-    </div>
-  );
+const DEFAULT_STATE: CalculatorState = {
+  time: "00:21:00",
+  distanceMiles: 3.0,
+  pace: "07:00",
 };
 
 export default function Home() {
+  // Dark mode
+  const [isDarkMode, toggleDarkMode] = useDarkMode();
+
+  // Persisted state
+  const [savedState, setSavedState] = useLocalStorage<CalculatorState>(
+    "paces-state",
+    DEFAULT_STATE
+  );
+
+  // Local state (initialized from saved state)
+  const [time, setTime] = useState(savedState.time);
+  const [distanceMiles, setDistanceMiles] = useState(savedState.distanceMiles);
+  const [pace, setPace] = useState(savedState.pace);
+
+  // Track which field was last edited to determine calculation direction
+  const [lastEdited, setLastEdited] = useState<"time" | "distance" | "pace">("time");
+
+  // Debounced values for real-time calculation
+  const debouncedTime = useDebounce(time, DEBOUNCE_DELAY);
+  const debouncedDistance = useDebounce(distanceMiles, DEBOUNCE_DELAY);
+  const debouncedPace = useDebounce(pace, DEBOUNCE_DELAY);
+
+  // Sync from saved state on mount
+  useEffect(() => {
+    setTime(savedState.time);
+    setDistanceMiles(savedState.distanceMiles);
+    setPace(savedState.pace);
+  }, [savedState]);
+
+  // Derived values (computed, not stored)
+  const derivedValues = useMemo(() => {
+    const distanceKm = conversionUtils.mileToKm(distanceMiles);
+    const paceSeconds = timeUtils.toSeconds(pace);
+    const kmPaceSeconds = paceSeconds !== null ? paceSeconds / conversionUtils.MILES_TO_KM : null;
+    const kmPace = kmPaceSeconds !== null ? timeUtils.toPaceString(kmPaceSeconds) : "00:00";
+    const speedMph = paceSeconds !== null && paceSeconds > 0
+      ? conversionUtils.paceToSpeedMph(paceSeconds)
+      : 0;
+    const speedKph = kmPaceSeconds !== null && kmPaceSeconds > 0
+      ? conversionUtils.paceToSpeedKph(kmPaceSeconds)
+      : 0;
+
+    return { distanceKm, kmPace, speedMph, speedKph };
+  }, [distanceMiles, pace]);
+
+  // Calculate pace from time and distance
+  const calculatePaceFromTimeDistance = useCallback(() => {
+    const timeSeconds = timeUtils.toSeconds(time);
+    if (timeSeconds === null || distanceMiles <= 0) {
+      return;
+    }
+
+    const paceSeconds = timeSeconds / distanceMiles;
+    const newPace = timeUtils.toPaceString(paceSeconds);
+    setPace(newPace);
+  }, [time, distanceMiles]);
+
+  // Calculate time from pace and distance
+  const calculateTimeFromPaceDistance = useCallback(() => {
+    const paceSeconds = timeUtils.toSeconds(pace);
+    if (paceSeconds === null || distanceMiles <= 0) {
+      return;
+    }
+
+    const totalSeconds = paceSeconds * distanceMiles;
+    const newTime = timeUtils.toTimeString(totalSeconds);
+    setTime(newTime);
+  }, [pace, distanceMiles]);
+
+  // Real-time calculation effect
+  useEffect(() => {
+    if (lastEdited === "pace") {
+      calculateTimeFromPaceDistance();
+    } else {
+      calculatePaceFromTimeDistance();
+    }
+  }, [debouncedTime, debouncedDistance, debouncedPace, lastEdited, calculatePaceFromTimeDistance, calculateTimeFromPaceDistance]);
+
+  // Save state when values change
+  useEffect(() => {
+    const saveTimeout = setTimeout(() => {
+      setSavedState({ time, distanceMiles, pace });
+    }, 500);
+
+    return () => clearTimeout(saveTimeout);
+  }, [time, distanceMiles, pace, setSavedState]);
+
+  // Handler for setting a preset distance
+  const handlePresetDistance = (miles: number) => {
+    setDistanceMiles(parseFloat(miles.toFixed(4)));
+    setLastEdited("distance");
+  };
+
+  // Handler for km input (derived field)
+  const handleKmChange = (km: number) => {
+    const miles = conversionUtils.kmToMile(km);
+    setDistanceMiles(parseFloat(miles.toFixed(4)));
+    setLastEdited("distance");
+  };
+
+  // Handler for km pace input (derived field)
+  const handleKmPaceChange = (kmPaceStr: string) => {
+    const kmPaceSeconds = timeUtils.toSeconds(kmPaceStr);
+    if (kmPaceSeconds === null) return;
+
+    const milePaceSeconds = kmPaceSeconds * conversionUtils.MILES_TO_KM;
+    setPace(timeUtils.toPaceString(milePaceSeconds));
+    setLastEdited("pace");
+  };
+
+  // Reset to defaults
+  const handleReset = () => {
+    setTime(DEFAULT_STATE.time);
+    setDistanceMiles(DEFAULT_STATE.distanceMiles);
+    setPace(DEFAULT_STATE.pace);
+    setLastEdited("time");
+  };
+
   return (
-    <div className="container flex flex-col items-center justify-center h-screen mx-auto">
-      <Converter />
+    <div className="min-h-screen bg-background text-foreground transition-colors">
+      <div className="container mx-auto px-4 py-8 max-w-md">
+        {/* Header */}
+        <header className="flex items-center justify-between mb-8">
+          <h1 className="text-2xl font-bold tracking-tight">Pace Calculator</h1>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleReset}
+              aria-label="Reset all values"
+              title="Reset"
+            >
+              <RotateCcw className="h-5 w-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleDarkMode}
+              aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDarkMode ? "Light mode" : "Dark mode"}
+            >
+              {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </Button>
+          </div>
+        </header>
+
+        {/* Race Distance Presets */}
+        <section className="mb-8" aria-labelledby="presets-heading">
+          <h2 id="presets-heading" className="text-sm font-medium text-muted-foreground mb-3">
+            Quick Distances
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(conversionUtils.RACE_DISTANCES).map(([name, { miles }]) => (
+              <Button
+                key={name}
+                variant="outline"
+                size="sm"
+                onClick={() => handlePresetDistance(miles)}
+                aria-label={`Set distance to ${name}`}
+              >
+                {name}
+              </Button>
+            ))}
+          </div>
+        </section>
+
+        {/* Time & Distance Section */}
+        <section className="mb-8" aria-labelledby="time-distance-heading">
+          <h2 id="time-distance-heading" className="text-sm font-medium text-muted-foreground mb-3">
+            Time & Distance
+          </h2>
+          <div className="space-y-4">
+            {/* Time Input */}
+            <div>
+              <label htmlFor="time-input" className="block text-sm font-medium mb-1.5">
+                Time
+              </label>
+              <Input
+                id="time-input"
+                type="text"
+                value={time}
+                onChange={(e) => {
+                  setTime(e.target.value);
+                  setLastEdited("time");
+                }}
+                placeholder="HH:MM:SS"
+                className="h-14 text-xl font-mono"
+                aria-label="Total time in hours, minutes, and seconds"
+                aria-describedby="time-format"
+              />
+              <p id="time-format" className="text-xs text-muted-foreground mt-1">
+                Format: HH:MM:SS or MM:SS
+              </p>
+            </div>
+
+            {/* Distance Inputs (side by side) */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="miles-input" className="block text-sm font-medium mb-1.5">
+                  Miles
+                </label>
+                <Input
+                  id="miles-input"
+                  type="number"
+                  value={distanceMiles}
+                  onChange={(e) => {
+                    setDistanceMiles(parseFloat(e.target.value) || 0);
+                    setLastEdited("distance");
+                  }}
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  className="h-14 text-xl font-mono"
+                  aria-label="Distance in miles"
+                />
+              </div>
+              <div>
+                <label htmlFor="km-input" className="block text-sm font-medium mb-1.5">
+                  Kilometers
+                </label>
+                <Input
+                  id="km-input"
+                  type="number"
+                  value={parseFloat(derivedValues.distanceKm.toFixed(3))}
+                  onChange={(e) => handleKmChange(parseFloat(e.target.value) || 0)}
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  className="h-14 text-xl font-mono"
+                  aria-label="Distance in kilometers"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Pace Section */}
+        <section className="mb-8" aria-labelledby="pace-heading">
+          <h2 id="pace-heading" className="text-sm font-medium text-muted-foreground mb-3">
+            Pace
+          </h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="pace-mile-input" className="block text-sm font-medium mb-1.5">
+                Per Mile
+              </label>
+              <Input
+                id="pace-mile-input"
+                type="text"
+                value={pace}
+                onChange={(e) => {
+                  setPace(e.target.value);
+                  setLastEdited("pace");
+                }}
+                placeholder="MM:SS"
+                className="h-14 text-xl font-mono"
+                aria-label="Pace per mile in minutes and seconds"
+              />
+            </div>
+            <div>
+              <label htmlFor="pace-km-input" className="block text-sm font-medium mb-1.5">
+                Per Kilometer
+              </label>
+              <Input
+                id="pace-km-input"
+                type="text"
+                value={derivedValues.kmPace}
+                onChange={(e) => handleKmPaceChange(e.target.value)}
+                placeholder="MM:SS"
+                className="h-14 text-xl font-mono"
+                aria-label="Pace per kilometer in minutes and seconds"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Speed Section */}
+        <section className="mb-8" aria-labelledby="speed-heading">
+          <h2 id="speed-heading" className="text-sm font-medium text-muted-foreground mb-3">
+            Speed
+          </h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-secondary/50 rounded-lg p-4">
+              <p className="text-sm text-muted-foreground mb-1">Miles per hour</p>
+              <p className="text-2xl font-mono font-semibold" aria-live="polite">
+                {derivedValues.speedMph.toFixed(1)}
+                <span className="text-sm text-muted-foreground ml-1">mph</span>
+              </p>
+            </div>
+            <div className="bg-secondary/50 rounded-lg p-4">
+              <p className="text-sm text-muted-foreground mb-1">Kilometers per hour</p>
+              <p className="text-2xl font-mono font-semibold" aria-live="polite">
+                {derivedValues.speedKph.toFixed(1)}
+                <span className="text-sm text-muted-foreground ml-1">kph</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="text-center text-xs text-muted-foreground">
+          <p>Enter time and distance to calculate pace, or enter pace to calculate time.</p>
+        </footer>
+      </div>
     </div>
   );
 }
