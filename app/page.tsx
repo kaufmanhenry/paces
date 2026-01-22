@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Sun, Moon, RotateCcw } from "lucide-react";
+import { RunningIcon } from "@/components/icons/running-icon";
 
 import * as timeUtils from "@/lib/timeUtils";
 import * as conversionUtils from "@/lib/conversionUtils";
@@ -186,7 +187,10 @@ export default function Home() {
       <div className="container mx-auto px-4 py-8 max-w-md lg:max-w-4xl">
         {/* Header */}
         <header className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-bold tracking-tight">Pace Calculator</h1>
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+            <RunningIcon className="h-6 w-6" />
+            paces
+          </h1>
           <div className="flex gap-2">
             <Button
               variant="ghost"
