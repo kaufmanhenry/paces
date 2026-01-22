@@ -36,6 +36,9 @@ export default function Home() {
   // Track which field was last edited to determine calculation direction
   const [lastEdited, setLastEdited] = useState<"time" | "distance" | "pace">("time");
 
+  // Split table unit preference
+  const [splitUnit, setSplitUnit] = useState<"miles" | "km">("miles");
+
   // Debounced values for real-time calculation
   const debouncedTime = useDebounce(time, DEBOUNCE_DELAY);
   const debouncedDistance = useDebounce(distanceMiles, DEBOUNCE_DELAY);
@@ -63,6 +66,47 @@ export default function Home() {
 
     return { distanceKm, kmPace, speedMph, speedKph };
   }, [distanceMiles, pace]);
+
+  // Generate splits data for the split table
+  const splits = useMemo(() => {
+    const paceSeconds = timeUtils.toSeconds(pace);
+    if (paceSeconds === null || paceSeconds <= 0) return [];
+
+    const distance = splitUnit === "miles" ? distanceMiles : derivedValues.distanceKm;
+    if (distance <= 0) return [];
+
+    // Pace per unit (convert mile pace to km pace if needed)
+    const pacePerUnit = splitUnit === "miles"
+      ? paceSeconds
+      : paceSeconds / conversionUtils.MILES_TO_KM;
+
+    const wholeSplits = Math.floor(distance);
+    const result = [];
+
+    // Add each whole unit split
+    for (let i = 1; i <= wholeSplits; i++) {
+      const cumulativeSeconds = pacePerUnit * i;
+      result.push({
+        label: `${i}`,
+        distance: i,
+        cumulativeTime: timeUtils.toTimeString(cumulativeSeconds),
+      });
+    }
+
+    // Add final split if distance is not a whole number
+    const remainder = distance - wholeSplits;
+    if (remainder > 0.001) {
+      const totalSeconds = pacePerUnit * distance;
+      result.push({
+        label: `${distance.toFixed(2)}`,
+        distance: distance,
+        cumulativeTime: timeUtils.toTimeString(totalSeconds),
+        isFinish: true,
+      });
+    }
+
+    return result;
+  }, [pace, distanceMiles, derivedValues.distanceKm, splitUnit]);
 
   // Calculate pace from time and distance
   const calculatePaceFromTimeDistance = useCallback(() => {
@@ -317,6 +361,73 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* Split Table Section */}
+        {splits.length > 0 && (
+          <section className="mb-8" aria-labelledby="splits-heading">
+            <div className="flex items-center justify-between mb-3">
+              <h2 id="splits-heading" className="text-sm font-medium text-muted-foreground">
+                Split Times
+              </h2>
+              <div className="flex gap-1">
+                <Button
+                  variant={splitUnit === "miles" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSplitUnit("miles")}
+                  aria-pressed={splitUnit === "miles"}
+                >
+                  Miles
+                </Button>
+                <Button
+                  variant={splitUnit === "km" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSplitUnit("km")}
+                  aria-pressed={splitUnit === "km"}
+                >
+                  Km
+                </Button>
+              </div>
+            </div>
+            <div className="bg-secondary/50 rounded-lg overflow-hidden">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-2 px-3 font-medium text-muted-foreground">
+                      {splitUnit === "miles" ? "Mile" : "Km"}
+                    </th>
+                    <th className="text-right py-2 px-3 font-medium text-muted-foreground">
+                      Cumulative Time
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {splits.map((split, index) => (
+                    <tr
+                      key={index}
+                      className={`border-b border-border/50 last:border-0 ${
+                        split.isFinish ? "bg-primary/5 font-semibold" : ""
+                      }`}
+                    >
+                      <td className="py-2 px-3">
+                        {split.isFinish ? (
+                          <span className="flex items-center gap-1.5">
+                            {split.label}
+                            <span className="text-xs text-muted-foreground">(finish)</span>
+                          </span>
+                        ) : (
+                          split.label
+                        )}
+                      </td>
+                      <td className="text-right py-2 px-3 font-mono">
+                        {split.cumulativeTime}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         {/* Footer */}
         <footer className="text-center text-xs text-muted-foreground">
