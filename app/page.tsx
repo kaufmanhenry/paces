@@ -442,8 +442,34 @@ export default function Home() {
         </div>
 
         {/* Footer */}
-        <footer className="text-center text-xs text-muted-foreground mt-8">
+        <footer className="text-center text-xs text-muted-foreground mt-8 space-y-4">
           <p>Enter time and distance to calculate pace, or enter pace to calculate time.</p>
+          <a
+            href="https://kaufman.io"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block opacity-40 hover:opacity-70 transition-opacity"
+            aria-label="Built by Henry Kaufman"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 128 128"
+              className="w-8 h-8"
+            >
+              <rect width="128" height="128" rx="24" className="fill-foreground" />
+              <text
+                x="64"
+                y="88"
+                fontFamily="system-ui, -apple-system, sans-serif"
+                fontSize="56"
+                fontWeight="700"
+                textAnchor="middle"
+                className="fill-background"
+              >
+                HK
+              </text>
+            </svg>
+          </a>
         </footer>
       </div>
     </div>
