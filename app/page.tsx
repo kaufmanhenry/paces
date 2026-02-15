@@ -415,7 +415,7 @@ export default function Home() {
                       {splits.map((split, index) => (
                         <tr
                           key={index}
-                          className={`border-b border-border/50 last:border-0 ${
+                          className={`${index < splits.length - 1 ? 'border-b border-border/50' : ''} ${
                             split.isFinish ? "bg-primary/5 font-semibold" : ""
                           }`}
                         >
