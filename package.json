@@ -2,6 +2,8 @@
   "name": "paces",
   "version": "0.1.0",
   "private": true,
+  "description": "A fast, minimal running pace calculator. Enter any two of time, distance, and pace — the third is computed live, along with splits and speed.",
+  "homepage": "https://paces.setlist.run",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
