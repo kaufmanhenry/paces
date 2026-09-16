@@ -10,6 +10,7 @@ Live at **[paces.setlist.run](https://paces.setlist.run)**.
 - Miles and kilometers side-by-side; pace shown per mile and per km
 - Quick-pick distances for 5K, 10K, half marathon, marathon, and more
 - Cumulative split table (miles or km) with a highlighted finish row for fractional distances
+- Marathon key points in the split table: every 5K plus the half, in both miles and km
 - Speed readout in mph and kph
 - Dark mode, persisted state (your last inputs are restored on reload), and one-click reset
 

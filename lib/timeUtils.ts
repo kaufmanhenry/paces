@@ -75,15 +75,11 @@ export function toTimeString(totalSeconds: number): string {
     return "00:00:00";
   }
 
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  let seconds = Math.round(totalSeconds % 60);
-
-  // Handle case where rounding seconds gives 60
-  if (seconds === 60) {
-    seconds = 0;
-    // This is a simplification; for edge cases we just round
-  }
+  // Round before splitting so e.g. 59.6s carries into the next minute
+  const rounded = Math.round(totalSeconds);
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const seconds = rounded % 60;
 
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }

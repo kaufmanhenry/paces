@@ -40,6 +40,17 @@ export interface DerivedValues {
 }
 
 /**
+ * Row in the split table
+ */
+export interface Split {
+  label: string;
+  distance: number;
+  cumulativeTime: string;
+  isFinish?: boolean;
+  checkpoint?: string;
+}
+
+/**
  * Section grouping for UI
  */
 export interface InputSection {
