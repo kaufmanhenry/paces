@@ -9,6 +9,7 @@ import { Footer } from "@/components/Footer";
 
 import * as timeUtils from "@/lib/timeUtils";
 import * as conversionUtils from "@/lib/conversionUtils";
+import * as splitUtils from "@/lib/splitUtils";
 import { useDebounce, useDarkMode, useLocalStorage } from "@/lib/hooks";
 import type { CalculatorState } from "@/lib/types";
 
@@ -53,62 +54,36 @@ export default function Home() {
     setPace(savedState.pace);
   }, [savedState]);
 
+  // Exact pace from the field the user entered, not the rounded pace string
+  // derived from it, so a 2:25:00 marathon finishes at 2:25:00 rather than
+  // 2:25:05. Debounced like the calculation so half-typed times are ignored.
+  const secondsPerMile = useMemo(() => {
+    const timeSeconds = timeUtils.toSeconds(debouncedTime);
+    return lastEdited !== "pace" && timeSeconds !== null && debouncedDistance > 0
+      ? timeSeconds / debouncedDistance
+      : timeUtils.toSeconds(pace);
+  }, [debouncedTime, debouncedDistance, pace, lastEdited]);
+
   // Derived values (computed, not stored)
   const derivedValues = useMemo(() => {
     const distanceKm = conversionUtils.mileToKm(distanceMiles);
-    const paceSeconds = timeUtils.toSeconds(pace);
-    const kmPaceSeconds = paceSeconds !== null ? paceSeconds / conversionUtils.MILES_TO_KM : null;
+    const kmPaceSeconds = secondsPerMile !== null ? secondsPerMile / conversionUtils.MILES_TO_KM : null;
     const kmPace = kmPaceSeconds !== null ? timeUtils.toPaceString(kmPaceSeconds) : "00:00";
-    const speedMph = paceSeconds !== null && paceSeconds > 0
-      ? conversionUtils.paceToSpeedMph(paceSeconds)
+    const speedMph = secondsPerMile !== null && secondsPerMile > 0
+      ? conversionUtils.paceToSpeedMph(secondsPerMile)
       : 0;
     const speedKph = kmPaceSeconds !== null && kmPaceSeconds > 0
       ? conversionUtils.paceToSpeedKph(kmPaceSeconds)
       : 0;
 
     return { distanceKm, kmPace, speedMph, speedKph };
-  }, [distanceMiles, pace]);
+  }, [distanceMiles, secondsPerMile]);
 
   // Generate splits data for the split table
   const splits = useMemo(() => {
-    const paceSeconds = timeUtils.toSeconds(pace);
-    if (paceSeconds === null || paceSeconds <= 0) return [];
-
-    const distance = splitUnit === "miles" ? distanceMiles : derivedValues.distanceKm;
-    if (distance <= 0) return [];
-
-    // Pace per unit (convert mile pace to km pace if needed)
-    const pacePerUnit = splitUnit === "miles"
-      ? paceSeconds
-      : paceSeconds / conversionUtils.MILES_TO_KM;
-
-    const wholeSplits = Math.floor(distance);
-    const result = [];
-
-    // Add each whole unit split
-    for (let i = 1; i <= wholeSplits; i++) {
-      const cumulativeSeconds = pacePerUnit * i;
-      result.push({
-        label: `${i}`,
-        distance: i,
-        cumulativeTime: timeUtils.toTimeString(cumulativeSeconds),
-      });
-    }
-
-    // Add final split if distance is not a whole number
-    const remainder = distance - wholeSplits;
-    if (remainder > 0.001) {
-      const totalSeconds = pacePerUnit * distance;
-      result.push({
-        label: `${distance.toFixed(2)}`,
-        distance: distance,
-        cumulativeTime: timeUtils.toTimeString(totalSeconds),
-        isFinish: true,
-      });
-    }
-
-    return result;
-  }, [pace, distanceMiles, derivedValues.distanceKm, splitUnit]);
+    if (secondsPerMile === null) return [];
+    return splitUtils.buildSplits(secondsPerMile, distanceMiles, splitUnit);
+  }, [secondsPerMile, distanceMiles, splitUnit]);
 
   // Calculate pace from time and distance
   const calculatePaceFromTimeDistance = useCallback(() => {
@@ -416,18 +391,25 @@ export default function Home() {
                         <tr
                           key={index}
                           className={`${index < splits.length - 1 ? 'border-b border-border/50' : ''} ${
-                            split.isFinish ? "bg-primary/5 font-semibold" : ""
+                            split.isFinish
+                              ? "bg-primary/5 font-semibold"
+                              : split.checkpoint
+                                ? "bg-primary/5"
+                                : ""
                           }`}
                         >
                           <td className="py-2 px-3">
-                            {split.isFinish ? (
-                              <span className="flex items-center gap-1.5">
-                                {split.label}
+                            <span className="flex items-center gap-1.5">
+                              {split.label}
+                              {split.checkpoint && (
+                                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium leading-none">
+                                  {split.checkpoint}
+                                </span>
+                              )}
+                              {split.isFinish && (
                                 <span className="text-xs text-muted-foreground">(finish)</span>
-                              </span>
-                            ) : (
-                              split.label
-                            )}
+                              )}
+                            </span>
                           </td>
                           <td className="text-right py-2 px-3 font-mono">
                             {split.cumulativeTime}
