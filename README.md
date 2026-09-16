@@ -40,7 +40,7 @@ Static output lands in `out/` and is deployable to any static host.
 
 ## Deployment
 
-Pushes to `main` trigger `.github/workflows/deploy.yml`, which builds and deploys to the `paces` Cloudflare Pages project. `public/_redirects` 301s the legacy `paces.kaufman.io` host to `paces.setlist.run`.
+Pushes to `main` trigger `.github/workflows/deploy.yml`, which builds and deploys to the `paces` Cloudflare Pages project. The legacy `paces.kaufman.io` host 301s to `paces.setlist.run`, keeping path and query, via a Redirect Rule on the `kaufman.io` Cloudflare zone. Pages `_redirects` can't redirect between domains, so the rule lives in Cloudflare, not this repo.
 
 ## Project layout
 
@@ -48,7 +48,7 @@ Pushes to `main` trigger `.github/workflows/deploy.yml`, which builds and deploy
 app/              Next.js app-router entry (page, layout, styles)
 components/       Footer, icons, and shadcn/ui primitives
 lib/              Pace/time math, unit conversions, React hooks
-public/           Static assets and Cloudflare _redirects
+public/           Static assets
 ```
 
 Built by [setlist.run](https://setlist.run).
