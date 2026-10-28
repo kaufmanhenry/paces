@@ -38,6 +38,38 @@ h2,
   letter-spacing: -0.005em;
 }
 
+/* Motion (SUITE.md in the setlist repo, "Motion"). Paces gets the entrance
+   and quick transitions only: a calculator should feel instant, so nothing
+   moves when the numbers change. */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-quick: 150ms;
+  --dur-enter: 400ms;
+}
+
+.enter {
+  animation: enter var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Number inputs without the spinner arrows, which crowded the figures. */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
