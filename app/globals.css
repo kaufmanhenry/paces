@@ -9,7 +9,7 @@
   :root {
     --background: 44 41% 95%;      /* #f7f4ec */
     --foreground: 45 16% 9%;       /* #1a1813 */
-    --muted-foreground: 43 8% 44%; /* #7a7466 */
+    --muted-foreground: 41 9.5% 39.4%; /* #6e685b, 5.0:1 on the paper */
     --border: 45 16% 9% / 0.14;
     --input: 45 16% 9% / 0.25;
     --ring: 45 16% 9%;
