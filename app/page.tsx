@@ -137,10 +137,13 @@ export default function Home() {
     return () => clearTimeout(saveTimeout);
   }, [time, distanceMiles, pace, setSavedState]);
 
-  // Handler for setting a preset distance
+  // Handler for setting a preset distance. Keeps the pace and works out the
+  // time, which is what picking a race usually means: "what does this pace
+  // get me over a half?" It used to keep the time, so a 21:00 5K turned into
+  // a 1:36 mile when you tapped Half.
   const handlePresetDistance = (miles: number) => {
     setDistanceMiles(parseFloat(miles.toFixed(4)));
-    setLastEdited("distance");
+    setLastEdited("pace");
   };
 
   // Handler for km input (derived field)
