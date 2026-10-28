@@ -180,7 +180,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors">
-      <div className="w-full max-w-5xl mx-auto px-5 flex-1">
+      <div className="w-full max-w-6xl mx-auto px-5 flex-1">
         {/* The suite header: the name, then the two controls as text. */}
         <header className="flex h-16 items-center justify-between">
           <span className="font-display text-[22px]">Paces</span>
