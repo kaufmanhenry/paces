@@ -9,6 +9,9 @@ const config: Config = {
   ],
   theme: {
   	extend: {
+  		// The suite's quick duration and curve for every `transition` (SUITE.md, "Motion").
+  		transitionDuration: { DEFAULT: '150ms' },
+  		transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
   		fontFamily: {
   			sans: ['var(--font-display)', 'Helvetica Neue', 'sans-serif'],
   			display: ['var(--font-display)', 'Helvetica Neue', 'sans-serif'],

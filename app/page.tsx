@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import type { CSSProperties } from "react";
 import { SuiteFooter } from "@/components/SuiteFooter";
 
 import * as timeUtils from "@/lib/timeUtils";
@@ -10,6 +11,9 @@ import { useDebounce, useDarkMode, useLocalStorage } from "@/lib/hooks";
 import type { CalculatorState } from "@/lib/types";
 
 const DEBOUNCE_DELAY = 300;
+
+// The suite entrance for the nth section (globals.css .enter).
+const at = (i: number) => ({ "--i": i }) as CSSProperties;
 
 // "07:00" reads as 7:00 and "00:21:00" as 21:00 in prose; the fields keep the
 // padded form people type into.
@@ -197,11 +201,11 @@ export default function Home() {
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-14 pt-6 sm:pt-10">
           <div>
             {/* The answer first: the pace, then what it means. */}
-            <h1 className="text-[2.75rem] sm:text-[4.25rem] leading-[1.02]" aria-live="polite">
+            <h1 style={at(0)} className="enter text-[2.75rem] sm:text-[4.25rem] leading-[1.02]" aria-live="polite">
               {answer ? <><span className="tabular-nums">{paceText}</span> a mile</> : "Enter a time and distance"}
             </h1>
             {answer && (
-              <p className="mt-4 text-lg sm:text-xl leading-relaxed text-muted-foreground max-w-[34rem]">
+              <p style={at(1)} className="enter mt-4 text-lg sm:text-xl leading-relaxed text-muted-foreground max-w-[34rem]">
                 <span className="tabular-nums">{plainNumber(distanceMiles)}</span> mi in{" "}
                 <span className="tabular-nums">{plainClock(time)}</span>. That&rsquo;s{" "}
                 <span className="tabular-nums">{plainClock(derivedValues.kmPace)}</span> per kilometer, or{" "}
@@ -210,7 +214,7 @@ export default function Home() {
               </p>
             )}
 
-            <section aria-labelledby="inputs-heading" className="mt-10">
+            <section aria-labelledby="inputs-heading" style={at(2)} className="enter mt-10">
               <h2 id="inputs-heading" className="text-[24px] sm:text-[28px]">Work it out</h2>
 
               <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm text-muted-foreground">
@@ -303,7 +307,7 @@ export default function Home() {
           {/* Splits: a ruled table, figures in mono; checkpoints named in the
               accent and the finish in bold, no tinted rows or pills. */}
           {splits.length > 0 && (
-            <section aria-labelledby="splits-heading" className="mt-12 lg:mt-2">
+            <section aria-labelledby="splits-heading" style={at(3)} className="enter mt-12 lg:mt-2">
               <div className="flex items-baseline justify-between gap-4">
                 <h2 id="splits-heading" className="text-[24px] sm:text-[28px]">Splits</h2>
                 <div className="flex gap-4 text-sm" role="group" aria-label="Split unit">
