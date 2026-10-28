@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Suite paper (#16140f) with a stopwatch in Paces' accent: the ring in
+       #2f5f9e, the crown and hand in cream, the hand past a lap. -->
+  <rect width="32" height="32" rx="7" fill="#16140f"/>
+  <rect x="14" y="4.5" width="4" height="3" rx="1" fill="#f1ede2"/>
+  <circle cx="16" cy="18" r="8.5" fill="none" stroke="#2f5f9e" stroke-width="2.8"/>
+  <path d="M16 18 L20.5 13.5" stroke="#f1ede2" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="16" cy="18" r="1.8" fill="#f1ede2"/>
+</svg>
