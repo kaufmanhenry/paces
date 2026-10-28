@@ -1,11 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Sun, Moon, RotateCcw } from "lucide-react";
-import { RunningIcon } from "@/components/icons/running-icon";
-import { Footer } from "@/components/Footer";
+import { SuiteFooter } from "@/components/SuiteFooter";
 
 import * as timeUtils from "@/lib/timeUtils";
 import * as conversionUtils from "@/lib/conversionUtils";
@@ -14,6 +10,20 @@ import { useDebounce, useDarkMode, useLocalStorage } from "@/lib/hooks";
 import type { CalculatorState } from "@/lib/types";
 
 const DEBOUNCE_DELAY = 300;
+
+// "07:00" reads as 7:00 and "00:21:00" as 21:00 in prose; the fields keep the
+// padded form people type into.
+const plainClock = (str: string) => str.replace(/^(00:)+/, "").replace(/^0(\d)/, "$1");
+const plainNumber = (n: number, places = 2) => String(parseFloat(n.toFixed(places)));
+
+const PRESET_LABELS: Record<string, string> = { "Half Marathon": "Half", Marathon: "Marathon", "5K": "5K", "10K": "10K" };
+
+// Shared field styles: a label above an underlined input, figures in mono.
+const LABEL = "block text-sm font-medium text-muted-foreground";
+const FIELD =
+  "mt-1 w-full min-w-0 bg-transparent border-0 border-b border-input px-0 py-2 font-mono text-xl tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground";
+const TEXT_BUTTON =
+  "inline-flex min-h-11 items-center text-sm text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-foreground transition-colors";
 
 const DEFAULT_STATE: CalculatorState = {
   time: "00:21:00",
@@ -158,274 +168,182 @@ export default function Home() {
     setLastEdited("time");
   };
 
+  const paceText = plainClock(pace);
+  const answer = secondsPerMile !== null && secondsPerMile > 0;
+
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
-      <div className="container mx-auto px-4 py-8 max-w-md lg:max-w-4xl">
-        {/* Header */}
-        <header className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <RunningIcon className="h-6 w-6" />
-            paces
-          </h1>
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleReset}
-              aria-label="Reset all values"
-              title="Reset"
-            >
-              <RotateCcw className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
+    <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors">
+      <div className="w-full max-w-5xl mx-auto px-5 flex-1">
+        {/* The suite header: the name, then the two controls as text. */}
+        <header className="flex h-16 items-center justify-between">
+          <span className="font-display text-[22px]">Paces</span>
+          <nav className="flex -mr-2 text-muted-foreground">
+            <button onClick={handleReset} className="flex h-11 items-center px-2 text-sm hover:text-foreground transition-colors">
+              Reset
+            </button>
+            <button
               onClick={toggleDarkMode}
+              className="flex h-11 items-center px-2 text-sm hover:text-foreground transition-colors"
               aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-              title={isDarkMode ? "Light mode" : "Dark mode"}
             >
-              {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </Button>
-          </div>
+              {isDarkMode ? "Light" : "Dark"}
+            </button>
+          </nav>
         </header>
 
-        {/* Main content - side by side on desktop */}
-        <div className="lg:grid lg:grid-cols-2 lg:gap-8">
-          {/* Left column - inputs */}
-          <div className="space-y-8">
-            {/* Race Distance Presets */}
-            <section aria-labelledby="presets-heading">
-              <h2 id="presets-heading" className="text-sm font-medium text-muted-foreground mb-3">
-                Quick Distances
-              </h2>
-              <div className="flex flex-wrap gap-2">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-14 pt-6 sm:pt-10">
+          <div>
+            {/* The answer first: the pace, then what it means. */}
+            <h1 className="text-[2.75rem] sm:text-[4.25rem] leading-[1.02]" aria-live="polite">
+              {answer ? <><span className="tabular-nums">{paceText}</span> a mile</> : "Enter a time and distance"}
+            </h1>
+            {answer && (
+              <p className="mt-4 text-lg sm:text-xl leading-relaxed text-muted-foreground max-w-[34rem]">
+                <span className="tabular-nums">{plainNumber(distanceMiles)}</span> mi in{" "}
+                <span className="tabular-nums">{plainClock(time)}</span>. That&rsquo;s{" "}
+                <span className="tabular-nums">{plainClock(derivedValues.kmPace)}</span> per kilometer, or{" "}
+                <span className="tabular-nums">{derivedValues.speedMph.toFixed(1)}</span> mph (
+                <span className="tabular-nums">{derivedValues.speedKph.toFixed(1)}</span> km/h).
+              </p>
+            )}
+
+            <section aria-labelledby="inputs-heading" className="mt-10">
+              <h2 id="inputs-heading" className="text-[24px] sm:text-[28px]">Work it out</h2>
+
+              <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm text-muted-foreground">
+                <span>Distance:</span>
                 {Object.entries(conversionUtils.RACE_DISTANCES).map(([name, { miles }]) => (
-                  <Button
-                    key={name}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePresetDistance(miles)}
-                    aria-label={`Set distance to ${name}`}
-                  >
-                    {name}
-                  </Button>
+                  <button key={name} onClick={() => handlePresetDistance(miles)} className={TEXT_BUTTON} aria-label={`Set distance to ${name}`}>
+                    {PRESET_LABELS[name] ?? name}
+                  </button>
                 ))}
               </div>
-            </section>
 
-            {/* Time & Distance Section */}
-            <section aria-labelledby="time-distance-heading">
-              <h2 id="time-distance-heading" className="text-sm font-medium text-muted-foreground mb-3">
-                Time & Distance
-              </h2>
-              <div className="space-y-4">
-                {/* Time Input */}
-                <div>
-                  <label htmlFor="time-input" className="block text-sm font-medium mb-1.5">
-                    Time
-                  </label>
-                  <Input
+              <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-6">
+                <div className="col-span-2">
+                  <label htmlFor="time-input" className={LABEL}>Time</label>
+                  <input
                     id="time-input"
                     type="text"
+                    inputMode="numeric"
                     value={time}
                     onChange={(e) => {
                       setTime(e.target.value);
                       setLastEdited("time");
                     }}
                     placeholder="HH:MM:SS"
-                    className="h-14 text-xl font-mono"
-                    aria-label="Total time in hours, minutes, and seconds"
+                    className={FIELD}
                     aria-describedby="time-format"
                   />
-                  <p id="time-format" className="text-xs text-muted-foreground mt-1">
-                    Format: HH:MM:SS or MM:SS
-                  </p>
+                  <p id="time-format" className="mt-1 text-xs text-muted-foreground">HH:MM:SS or MM:SS</p>
                 </div>
-
-                {/* Distance Inputs (side by side) */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="miles-input" className="block text-sm font-medium mb-1.5">
-                      Miles
-                    </label>
-                    <Input
-                      id="miles-input"
-                      type="number"
-                      value={distanceMiles}
-                      onChange={(e) => {
-                        setDistanceMiles(parseFloat(e.target.value) || 0);
-                        setLastEdited("distance");
-                      }}
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      className="h-14 text-xl font-mono"
-                      aria-label="Distance in miles"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="km-input" className="block text-sm font-medium mb-1.5">
-                      Kilometers
-                    </label>
-                    <Input
-                      id="km-input"
-                      type="number"
-                      value={parseFloat(derivedValues.distanceKm.toFixed(3))}
-                      onChange={(e) => handleKmChange(parseFloat(e.target.value) || 0)}
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      className="h-14 text-xl font-mono"
-                      aria-label="Distance in kilometers"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Pace Section */}
-            <section aria-labelledby="pace-heading">
-              <h2 id="pace-heading" className="text-sm font-medium text-muted-foreground mb-3">
-                Pace
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="pace-mile-input" className="block text-sm font-medium mb-1.5">
-                    Per Mile
-                  </label>
-                  <Input
+                  <label htmlFor="miles-input" className={LABEL}>Miles</label>
+                  <input
+                    id="miles-input"
+                    type="number"
+                    value={distanceMiles}
+                    onChange={(e) => {
+                      setDistanceMiles(parseFloat(e.target.value) || 0);
+                      setLastEdited("distance");
+                    }}
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    className={FIELD}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="km-input" className={LABEL}>Kilometers</label>
+                  <input
+                    id="km-input"
+                    type="number"
+                    value={parseFloat(derivedValues.distanceKm.toFixed(3))}
+                    onChange={(e) => handleKmChange(parseFloat(e.target.value) || 0)}
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    className={FIELD}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="pace-mile-input" className={LABEL}>Pace per mile</label>
+                  <input
                     id="pace-mile-input"
                     type="text"
+                    inputMode="numeric"
                     value={pace}
                     onChange={(e) => {
                       setPace(e.target.value);
                       setLastEdited("pace");
                     }}
                     placeholder="MM:SS"
-                    className="h-14 text-xl font-mono"
-                    aria-label="Pace per mile in minutes and seconds"
+                    className={FIELD}
                   />
                 </div>
                 <div>
-                  <label htmlFor="pace-km-input" className="block text-sm font-medium mb-1.5">
-                    Per Kilometer
-                  </label>
-                  <Input
+                  <label htmlFor="pace-km-input" className={LABEL}>Pace per kilometer</label>
+                  <input
                     id="pace-km-input"
                     type="text"
+                    inputMode="numeric"
                     value={derivedValues.kmPace}
                     onChange={(e) => handleKmPaceChange(e.target.value)}
                     placeholder="MM:SS"
-                    className="h-14 text-xl font-mono"
-                    aria-label="Pace per kilometer in minutes and seconds"
+                    className={FIELD}
                   />
                 </div>
               </div>
             </section>
+          </div>
 
-            {/* Speed Section */}
-            <section aria-labelledby="speed-heading">
-              <h2 id="speed-heading" className="text-sm font-medium text-muted-foreground mb-3">
-                Speed
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-secondary/50 rounded-lg p-4">
-                  <p className="text-sm text-muted-foreground mb-1">Miles per hour</p>
-                  <p className="text-2xl font-mono font-semibold" aria-live="polite">
-                    {derivedValues.speedMph.toFixed(1)}
-                    <span className="text-sm text-muted-foreground ml-1">mph</span>
-                  </p>
-                </div>
-                <div className="bg-secondary/50 rounded-lg p-4">
-                  <p className="text-sm text-muted-foreground mb-1">Kilometers per hour</p>
-                  <p className="text-2xl font-mono font-semibold" aria-live="polite">
-                    {derivedValues.speedKph.toFixed(1)}
-                    <span className="text-sm text-muted-foreground ml-1">kph</span>
-                  </p>
+          {/* Splits: a ruled table, figures in mono; checkpoints named in the
+              accent and the finish in bold, no tinted rows or pills. */}
+          {splits.length > 0 && (
+            <section aria-labelledby="splits-heading" className="mt-12 lg:mt-2">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id="splits-heading" className="text-[24px] sm:text-[28px]">Splits</h2>
+                <div className="flex gap-4 text-sm" role="group" aria-label="Split unit">
+                  {(["miles", "km"] as const).map((u) => (
+                    <button
+                      key={u}
+                      onClick={() => setSplitUnit(u)}
+                      aria-pressed={splitUnit === u}
+                      className={`min-h-11 transition-colors ${
+                        splitUnit === u ? "text-foreground underline underline-offset-4" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {u === "miles" ? "Miles" : "Km"}
+                    </button>
+                  ))}
                 </div>
               </div>
+              <table className="mt-2 w-full text-[15px]">
+                <thead>
+                  <tr className="text-[13px] text-muted-foreground">
+                    <th className="pb-2 text-left font-medium">{splitUnit === "miles" ? "Mile" : "Km"}</th>
+                    <th className="pb-2 text-right font-medium">Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {splits.map((split, index) => (
+                    <tr key={index} className={`border-t border-border ${split.isFinish ? "font-semibold" : ""}`}>
+                      <td className="py-2">
+                        <span className="font-mono tabular-nums">{split.label}</span>
+                        {split.checkpoint && <span className="ml-2 text-sm font-medium text-accent">{split.checkpoint}</span>}
+                        {split.isFinish && <span className="ml-2 text-sm">Finish</span>}
+                      </td>
+                      <td className="py-2 text-right font-mono tabular-nums">{plainClock(split.cumulativeTime)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </section>
-          </div>
-
-          {/* Right column - splits table (sticky on desktop) */}
-          <div className="mt-8 lg:mt-0 lg:sticky lg:top-8 lg:self-start">
-            {splits.length > 0 && (
-              <section aria-labelledby="splits-heading">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 id="splits-heading" className="text-sm font-medium text-muted-foreground">
-                    Split Times
-                  </h2>
-                  <div className="flex gap-1">
-                    <Button
-                      variant={splitUnit === "miles" ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSplitUnit("miles")}
-                      aria-pressed={splitUnit === "miles"}
-                    >
-                      Miles
-                    </Button>
-                    <Button
-                      variant={splitUnit === "km" ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSplitUnit("km")}
-                      aria-pressed={splitUnit === "km"}
-                    >
-                      Km
-                    </Button>
-                  </div>
-                </div>
-                <div className="bg-secondary/50 rounded-lg overflow-hidden">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="text-left py-2 px-3 font-medium text-muted-foreground">
-                          {splitUnit === "miles" ? "Mile" : "Km"}
-                        </th>
-                        <th className="text-right py-2 px-3 font-medium text-muted-foreground">
-                          Cumulative Time
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {splits.map((split, index) => (
-                        <tr
-                          key={index}
-                          className={`${index < splits.length - 1 ? 'border-b border-border/50' : ''} ${
-                            split.isFinish
-                              ? "bg-primary/5 font-semibold"
-                              : split.checkpoint
-                                ? "bg-primary/5"
-                                : ""
-                          }`}
-                        >
-                          <td className="py-2 px-3">
-                            <span className="flex items-center gap-1.5">
-                              {split.label}
-                              {split.checkpoint && (
-                                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium leading-none">
-                                  {split.checkpoint}
-                                </span>
-                              )}
-                              {split.isFinish && (
-                                <span className="text-xs text-muted-foreground">(finish)</span>
-                              )}
-                            </span>
-                          </td>
-                          <td className="text-right py-2 px-3 font-mono">
-                            {split.cumulativeTime}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            )}
-          </div>
+          )}
         </div>
-
-        <Footer />
       </div>
+
+      <SuiteFooter />
     </div>
   );
 }
