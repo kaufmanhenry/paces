@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { CSSProperties } from "react";
 import { SuiteFooter } from "@/components/SuiteFooter";
+import { ClockInput } from "@/components/ClockInput";
 
 import * as timeUtils from "@/lib/timeUtils";
 import * as conversionUtils from "@/lib/conversionUtils";
@@ -229,20 +230,19 @@ export default function Home() {
               <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-6">
                 <div className="col-span-2">
                   <label htmlFor="time-input" className={LABEL}>Time</label>
-                  <input
+                  <ClockInput
                     id="time-input"
-                    type="text"
-                    inputMode="numeric"
+                    groups={3}
                     value={time}
-                    onChange={(e) => {
-                      setTime(e.target.value);
+                    onChange={(v) => {
+                      setTime(v);
                       setLastEdited("time");
                     }}
                     placeholder="HH:MM:SS"
                     className={FIELD}
                     aria-describedby="time-format"
                   />
-                  <p id="time-format" className="mt-1 text-xs text-muted-foreground">HH:MM:SS or MM:SS</p>
+                  <p id="time-format" className="mt-1 text-xs text-muted-foreground">Type digits; the colons fill in. 2130 is 21:30.</p>
                 </div>
                 <div>
                   <label htmlFor="miles-input" className={LABEL}>Miles</label>
@@ -275,13 +275,12 @@ export default function Home() {
                 </div>
                 <div>
                   <label htmlFor="pace-mile-input" className={LABEL}>Pace per mile</label>
-                  <input
+                  <ClockInput
                     id="pace-mile-input"
-                    type="text"
-                    inputMode="numeric"
+                    groups={2}
                     value={pace}
-                    onChange={(e) => {
-                      setPace(e.target.value);
+                    onChange={(v) => {
+                      setPace(v);
                       setLastEdited("pace");
                     }}
                     placeholder="MM:SS"
@@ -290,12 +289,11 @@ export default function Home() {
                 </div>
                 <div>
                   <label htmlFor="pace-km-input" className={LABEL}>Pace per kilometer</label>
-                  <input
+                  <ClockInput
                     id="pace-km-input"
-                    type="text"
-                    inputMode="numeric"
+                    groups={2}
                     value={derivedValues.kmPace}
-                    onChange={(e) => handleKmPaceChange(e.target.value)}
+                    onChange={handleKmPaceChange}
                     placeholder="MM:SS"
                     className={FIELD}
                   />
