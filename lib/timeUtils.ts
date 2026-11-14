@@ -49,6 +49,31 @@ export function toSeconds(timeStr: string): number | null {
 }
 
 /**
+ * Masks free input into a fixed clock shape, stopwatch style: only digits are
+ * kept and they fill from the right, so typing 2,1,3,0 into an HH:MM:SS field
+ * reads 00:00:02 → 00:00:21 → 00:02:13 → 00:21:30. The colons are never typed,
+ * which matters on phones, where the numeric keypad has no colon key.
+ * Extra digits push the oldest ones off the left.
+ */
+export function maskClock(input: string, groups: 2 | 3): string {
+  const width = groups * 2;
+  const digits = input.replace(/\D/g, "").slice(-width).padStart(width, "0");
+  return digits.match(/\d{2}/g)!.join(":");
+}
+
+/**
+ * Tidies a masked clock whose fields overflowed, e.g. 00:00:90 → 00:01:30.
+ * Returns the input unchanged when it is already valid.
+ */
+export function normalizeClock(clock: string): string {
+  if (isValidTimeFormat(clock)) return clock;
+  const parts = clock.split(":").map(Number);
+  if (parts.some((n) => !Number.isFinite(n))) return clock;
+  const total = parts.reduce((acc, n) => acc * 60 + n, 0);
+  return parts.length === 3 ? toTimeString(total) : toPaceString(total);
+}
+
+/**
  * Converts total seconds to pace string (MM:SS)
  */
 export function toPaceString(totalSeconds: number): string {
