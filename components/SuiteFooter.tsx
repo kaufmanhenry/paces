@@ -12,6 +12,7 @@ const SIBLINGS = [
   { name: "Training Load", url: "https://training.setlist.run" },
   { name: "Run Weather", url: "https://weather.setlist.run" },
   { name: "Gradient", url: "https://gradient.setlist.run" },
+  { name: "Lit Miles", url: "https://lit.setlist.run" },
 ];
 
 export function SuiteFooter() {
